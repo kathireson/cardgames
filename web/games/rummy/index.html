@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rummy Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<!-- WebSocket handled natively -->
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --felt: #1a2e1a;
+    --felt-light: #1f3820;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --cream: #f5f0e8;
+    --red: #c0392b;
+    --red-light: #e74c3c;
+    --black: #1a1a1a;
+    --card-bg: #faf8f3;
+    --card-border: #ddd8cc;
+    --text-dim: #8a8070;
+    --panel: #161510;
+    --panel-border: #2a2820;
+    --selected: #c9a84c;
+    --radius: 10px;
+    --card-w: 64px;
+    --card-h: 90px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Lobby ── */
+  #lobby {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(201,168,76,0.08) 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .lobby-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1;
+    text-align: center;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.3rem;
+  }
+  .lobby-subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .lobby-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+  }
+
+  .field-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: #0f0e0c;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input:focus { border-color: var(--gold); }
+
+  .btn {
+    width: 100%;
+    padding: 0.85rem;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .btn-primary {
+    background: var(--gold);
+    color: #0f0e0c;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text-dim);
+    margin-top: 0.75rem;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--panel-border);
+  }
+
+  /* ── Waiting Room ── */
+  #waiting {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .waiting-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  .room-code {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+  }
+  .room-code span {
+    color: var(--gold);
+    font-size: 1rem;
+    letter-spacing: 5px;
+  }
+
+  .player-list {
+    list-style: none;
+    width: 100%;
+    max-width: 360px;
+    margin-bottom: 2rem;
+  }
+  .player-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+  }
+  .player-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #0f0e0c;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .host-badge {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  /* ── Game Table ── */
+  #game {
+    display: none;
+    flex-direction: column;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 100% 80% at 50% 50%, var(--felt-light) 0%, var(--felt) 50%, #111a11 100%);
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+    background: rgba(10,10,8,0.8);
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .top-bar-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--gold);
+  }
+  .turn-indicator {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    transition: all 0.3s;
+  }
+  .turn-indicator.your-turn {
+    background: var(--gold);
+    color: #0f0e0c;
+    animation: pulse-gold 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-gold {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201,168,76,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(201,168,76,0); }
+  }
+
+  /* ── Opponents Row ── */
+  .opponents-row {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .opponent-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.9rem;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px;
+    font-size: 0.82rem;
+    transition: border-color 0.3s;
+  }
+  .opponent-chip.active-player {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.1);
+  }
+  .opp-avatar {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #333;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--cream);
+  }
+  .opp-cards {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  /* ── Table Center ── */
+  .table-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2.5rem;
+    padding: 1.5rem;
+    flex: 1;
+  }
+
+  .pile-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .pile-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* ── Card Styles ── */
+  .card {
+    width: var(--card-w);
+    height: var(--card-h);
+    border-radius: 8px;
+    border: 1.5px solid var(--card-border);
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    position: relative;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+  .card.selected {
+    transform: translateY(-12px);
+    border-color: var(--selected);
+    box-shadow: 0 0 0 2px var(--selected), 0 12px 24px rgba(201,168,76,0.3);
+  }
+  .card.red .card-rank, .card.red .card-suit { color: var(--red); }
+  .card.black .card-rank, .card.black .card-suit { color: #1a1a1a; }
+  .card-rank {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .card-suit {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  .card-corner {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.6rem;
+    font-weight: 700;
+  }
+  .card-corner.tl { top: 4px; left: 5px; }
+  .card-corner.br { bottom: 4px; right: 5px; transform: rotate(180deg); }
+
+  .card-back {
+    width: var(--card-w);
+    height: var(--card-h);
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1a3a5c 0%, #0d2340 100%);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+  .card-back-pattern {
+    width: calc(var(--card-w) - 12px);
+    height: calc(var(--card-h) - 12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.03) 4px, rgba(255,255,255,0.03) 8px);
+  }
+
+  /* Deck pile */
+  .deck-pile {
+    position: relative;
+    width: var(--card-w);
+    height: var(--card-h);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .deck-pile:hover { transform: translateY(-4px); }
+  .deck-pile .card-back { position: absolute; }
+  .deck-pile .card-back:nth-child(1) { top: 3px; left: 3px; opacity: 0.4; }
+  .deck-pile .card-back:nth-child(2) { top: 1.5px; left: 1.5px; opacity: 0.7; }
+  .deck-pile .card-back:nth-child(3) { top: 0; left: 0; opacity: 1; }
+  .deck-count {
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  /* ── Melds on table ── */
+  .melds-area {
+    padding: 0 1.5rem 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    min-height: 40px;
+  }
+  .meld-group {
+    display: flex;
+    gap: 3px;
+    background: rgba(0,0,0,0.25);
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .meld-group .card {
+    --card-w: 48px;
+    --card-h: 68px;
+  }
+  .meld-group .card:hover { transform: none; }
+  .meld-group .card-rank { font-size: 1rem; }
+  .meld-group .card-suit { font-size: 0.85rem; }
+  .meld-group .card-corner { font-size: 0.5rem; }
+
+  /* ── Your Hand ── */
+  .hand-area {
+    padding: 1rem 1.5rem 1.5rem;
+    background: rgba(0,0,0,0.3);
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .hand-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .hand-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .hand-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .action-btn {
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: transparent;
+  }
+  .action-btn.draw-deck { border-color: rgba(255,255,255,0.2); color: var(--cream); }
+  .action-btn.draw-deck:hover { border-color: var(--cream); background: rgba(255,255,255,0.05); }
+  .action-btn.draw-discard { border-color: rgba(201,168,76,0.4); color: var(--gold); }
+  .action-btn.draw-discard:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+  .action-btn.lay-meld { border-color: rgba(39,174,96,0.5); color: #2ecc71; }
+  .action-btn.lay-meld:hover { border-color: #2ecc71; background: rgba(39,174,96,0.08); }
+  .action-btn.discard-btn { border-color: rgba(231,76,60,0.5); color: var(--red-light); }
+  .action-btn.discard-btn:hover { border-color: var(--red-light); background: rgba(231,76,60,0.08); }
+  .action-btn.declare-btn { border-color: rgba(201,168,76,0.6); color: var(--gold); background: rgba(201,168,76,0.05); }
+  .action-btn.declare-btn:hover { background: rgba(201,168,76,0.15); }
+  .action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .hand-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: calc(var(--card-h) + 12px);
+  }
+
+  /* ── Log ── */
+  .log-panel {
+    position: fixed;
+    right: 1rem;
+    top: 60px;
+    width: 220px;
+    max-height: 300px;
+    background: rgba(10,10,8,0.85);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+    z-index: 50;
+  }
+  .log-header {
+    padding: 0.5rem 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .log-entries {
+    padding: 0.5rem;
+    overflow-y: auto;
+    max-height: 260px;
+  }
+  .log-entry {
+    font-size: 0.75rem;
+    color: rgba(245,240,232,0.6);
+    padding: 0.2rem 0.25rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    line-height: 1.4;
+  }
+  .log-entry:first-child { color: var(--cream); }
+
+  /* ── Round Over Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+  }
+  .modal-winner {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    margin-bottom: 0.25rem;
+  }
+  .modal-subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .score-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .score-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .score-table td {
+    padding: 0.5rem 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .score-table .zero { color: var(--gold); }
+
+  /* ── Error Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #2c1010;
+    border: 1px solid var(--red);
+    color: var(--red-light);
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-family: 'DM Mono', monospace;
+    transition: transform 0.3s;
+    z-index: 300;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 600px) {
+    :root { --card-w: 52px; --card-h: 74px; }
+    .log-panel { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LOBBY ═══════════════ -->
+<div id="lobby">
+  <div class="lobby-title">Rummy Club</div>
+  <div class="lobby-subtitle">A Classic Card Game &nbsp;·&nbsp; Up to 6 Players</div>
+  <div class="lobby-card">
+    <label class="field-label">Room Code</label>
+    <input id="roomCode" type="text" placeholder="e.g. FRIDAY" maxlength="12" style="text-transform:uppercase">
+    <button class="btn btn-primary" onclick="joinRoom()">Join Room</button>
+    <div class="divider">or</div>
+    <button class="btn btn-secondary" onclick="createRoom()">Create New Room</button>
+  </div>
+</div>
+
+<!-- ═══════════════ WAITING ═══════════════ -->
+<div id="waiting">
+  <div class="waiting-title">Waiting for Players</div>
+  <div class="room-code">Room Code: <span id="displayRoomCode">—</span></div>
+  <ul class="player-list" id="waitingPlayers"></ul>
+  <button class="btn btn-primary" id="startBtn" onclick="startGame()" disabled style="max-width:300px">
+    Start Game (Need 2+ Players)
+  </button>
+  <p style="margin-top:1rem; font-size:0.8rem; color:var(--text-dim);">Share the room code with friends</p>
+</div>
+
+<!-- ═══════════════ GAME TABLE ═══════════════ -->
+<div id="game">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-logo">♣ Rummy</div>
+    <div class="turn-indicator" id="turnIndicator">Waiting...</div>
+    <div style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim)" id="deckCount">— cards left</div>
+  </div>
+
+  <!-- Opponents -->
+  <div class="opponents-row" id="opponentsRow"></div>
+
+  <!-- Table Center: Deck + Discard -->
+  <div class="table-center">
+    <div class="pile-wrapper">
+      <div class="pile-label">Deck</div>
+      <div class="deck-pile" id="deckPile" onclick="drawDeck()">
+        <div class="card-back"><div class="card-back-pattern"></div></div>
+        <div class="card-back"><div class="card-back-pattern"></div></div>
+        <div class="card-back"><div class="card-back-pattern"></div></div>
+        <div class="deck-count" id="deckCountBadge">52</div>
+      </div>
+    </div>
+    <div class="pile-wrapper">
+      <div class="pile-label">Discard</div>
+      <div id="discardPile" onclick="drawDiscard()"></div>
+    </div>
+  </div>
+
+  <!-- Melds on Table -->
+  <div class="melds-area" id="meldsArea"></div>
+
+  <!-- Your Hand -->
+  <div class="hand-area">
+    <div class="hand-header">
+      <div class="hand-title">Your Hand</div>
+      <div class="hand-actions">
+        <button class="action-btn draw-deck" id="btnDrawDeck" onclick="drawDeck()">Draw Deck</button>
+        <button class="action-btn draw-discard" id="btnDrawDiscard" onclick="drawDiscard()">Draw Discard</button>
+        <button class="action-btn lay-meld" id="btnLayMeld" onclick="layMeld()">Lay Meld</button>
+        <button class="action-btn discard-btn" id="btnDiscard" onclick="discardSelected()">Discard</button>
+        <button class="action-btn declare-btn" id="btnDeclare" onclick="declareRummy()">Declare!</button>
+      </div>
+    </div>
+    <div class="hand-cards" id="handCards"></div>
+  </div>
+
+  <!-- Log Panel -->
+  <div class="log-panel">
+    <div class="log-header">Game Log</div>
+    <div class="log-entries" id="logEntries"></div>
+  </div>
+</div>
+
+<!-- Round Over Modal -->
+<div class="modal-overlay" id="roundModal">
+  <div class="modal">
+    <div class="modal-winner" id="modalWinner">—</div>
+    <div class="modal-subtitle">Wins the Round!</div>
+    <table class="score-table" id="scoreTable"></table>
+    <button class="btn btn-primary" id="newRoundBtn" onclick="newRound()" style="display:none">New Round</button>
+    <button class="btn btn-secondary" onclick="closeModal()" style="margin-top:0.5rem">Close</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── Native WebSocket Connection ──
+const params = new URLSearchParams(window.location.search);
+const roomIdFromUrl = params.get('room');
+let ws = null;
+let state = null;
+let myUsername = null;
+let roomId = roomIdFromUrl;
+let selectedCards = new Set();
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  ws.onopen = () => {
+    console.log('WS connected');
+    // Fetch our username
+    fetch('/api/auth/me').then(r => r.json()).then(data => {
+      myUsername = data.username;
+      // If we have a room from URL, join it
+      if (roomId) {
+        wsSend('join_room', { room_id: roomId });
+        document.getElementById('lobby').style.display = 'none';
+        document.getElementById('waiting').style.display = 'flex';
+        document.getElementById('displayRoomCode').textContent = roomId;
+      }
+    });
+  };
+  ws.onmessage = (evt) => {
+    const msg = JSON.parse(evt.data);
+    handleMessage(msg);
+  };
+  ws.onclose = () => { console.log('WS disconnected'); setTimeout(connectWS, 3000); };
+  ws.onerror = (e) => console.error('WS error', e);
+}
+
+function wsSend(type, payload) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type, payload }));
+  }
+}
+
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'game_state': onGameState(msg.payload); break;
+    case 'room_update': onRoomUpdate(msg.payload); break;
+    case 'round_over': onRoundOver(msg.payload); break;
+    case 'error': showToast(msg.payload.message); break;
+    case 'player_disconnected': showToast(`${msg.payload.username} disconnected`); break;
+    case 'player_reconnected': showToast(`${msg.payload.username} reconnected`); break;
+  }
+}
+
+// ── Helpers ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+function cardColor(card) {
+  return (card.suit === '♥' || card.suit === '♦') ? 'red' : 'black';
+}
+function renderCard(card, selectable = false) {
+  const isSelected = selectedCards.has(card.id);
+  const div = document.createElement('div');
+  div.className = `card ${cardColor(card)} ${isSelected ? 'selected' : ''}`;
+  div.dataset.id = card.id;
+  div.innerHTML = `
+    <div class="card-corner tl"><span>${card.rank}</span><span>${card.suit}</span></div>
+    <div class="card-rank">${card.rank}</div>
+    <div class="card-suit">${card.suit}</div>
+    <div class="card-corner br"><span>${card.rank}</span><span>${card.suit}</span></div>`;
+  if (selectable) div.onclick = () => toggleCard(card.id, div);
+  return div;
+}
+function toggleCard(id, el) {
+  if (selectedCards.has(id)) { selectedCards.delete(id); el.classList.remove('selected'); }
+  else { selectedCards.add(id); el.classList.add('selected'); }
+  updateButtons();
+}
+function isMyTurn() {
+  return state && state.currentPlayer === myUsername;
+}
+function updateButtons() {
+  if (!state) return;
+  const my = isMyTurn(), drawn = state.drawnThisTurn, sel = selectedCards.size;
+  document.getElementById('btnDrawDeck').disabled = !my || drawn;
+  document.getElementById('btnDrawDiscard').disabled = !my || drawn || !state.discardTop;
+  document.getElementById('btnLayMeld').disabled = !my || !drawn || sel < 3;
+  document.getElementById('btnDiscard').disabled = !my || !drawn || sel !== 1;
+  document.getElementById('btnDeclare').disabled = !my || !drawn || sel !== 1;
+}
+
+// ── Render Game State ──
+function onGameState(s) {
+  state = s;
+  if (s.phase === 'playing' || s.phase === 'ended') {
+    document.getElementById('lobby').style.display = 'none';
+    document.getElementById('waiting').style.display = 'none';
+    document.getElementById('game').style.display = 'flex';
+  }
+  if (s.phase !== 'playing' && s.phase !== 'ended') return;
+
+  // Opponents
+  const oppRow = document.getElementById('opponentsRow');
+  oppRow.innerHTML = '';
+  s.players.forEach(p => {
+    if (p.isYou) return;
+    const chip = document.createElement('div');
+    chip.className = `opponent-chip${s.currentPlayer === p.username ? ' active-player' : ''}`;
+    chip.innerHTML = `
+      <div class="opp-avatar">${p.username.slice(0,2).toUpperCase()}</div>
+      <span>${p.username}</span>
+      <span class="opp-cards">${p.handSize}🃏</span>`;
+    oppRow.appendChild(chip);
+  });
+
+  // Discard pile
+  const dp = document.getElementById('discardPile');
+  dp.innerHTML = '';
+  if (s.discardTop) { dp.appendChild(renderCard(s.discardTop, false)); }
+  else {
+    const empty = document.createElement('div');
+    empty.style.cssText = `width:var(--card-w);height:var(--card-h);border-radius:8px;border:2px dashed rgba(255,255,255,0.1);`;
+    dp.appendChild(empty);
+  }
+
+  document.getElementById('deckCountBadge').textContent = `${s.deckSize} left`;
+  document.getElementById('deckCount').textContent = `${s.deckSize} cards left`;
+
+  // Melds
+  const meldsArea = document.getElementById('meldsArea');
+  meldsArea.innerHTML = '';
+  (s.melds || []).forEach(meld => {
+    const group = document.createElement('div');
+    group.className = 'meld-group';
+    meld.forEach(card => group.appendChild(renderCard(card, false)));
+    meldsArea.appendChild(group);
+  });
+
+  // Hand
+  const handEl = document.getElementById('handCards');
+  handEl.innerHTML = '';
+  const handIds = new Set((s.yourHand||[]).map(c => c.id));
+  for (const id of [...selectedCards]) { if (!handIds.has(id)) selectedCards.delete(id); }
+  (s.yourHand||[]).forEach(card => handEl.appendChild(renderCard(card, true)));
+
+  // Turn indicator
+  const ti = document.getElementById('turnIndicator');
+  if (isMyTurn()) { ti.textContent = 'Your Turn'; ti.className = 'turn-indicator your-turn'; }
+  else {
+    const cur = s.players.find(p => p.username === s.currentPlayer);
+    ti.textContent = cur ? `${cur.username}'s Turn` : '...';
+    ti.className = 'turn-indicator';
+  }
+
+  // Log
+  const logEl = document.getElementById('logEntries');
+  logEl.innerHTML = '';
+  (s.log || []).forEach(entry => {
+    const div = document.createElement('div');
+    div.className = 'log-entry'; div.textContent = entry.msg;
+    logEl.appendChild(div);
+  });
+  updateButtons();
+}
+
+function onRoomUpdate(data) {
+  const players = data.players || [];
+  roomId = data.room_id || roomId;
+  document.getElementById('displayRoomCode').textContent = roomId;
+  const list = document.getElementById('waitingPlayers');
+  list.innerHTML = '';
+  players.forEach((name, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div class="player-avatar">${name.slice(0,2).toUpperCase()}</div>
+      <span>${name}${name === myUsername ? ' (You)' : ''}</span>
+      ${i === 0 ? '<span class="host-badge">Host</span>' : ''}`;
+    list.appendChild(li);
+  });
+  const startBtn = document.getElementById('startBtn');
+  startBtn.disabled = players.length < 2;
+  startBtn.textContent = players.length < 2 ? 'Start Game (Need 2+ Players)' : `Start Game (${players.length} players)`;
+  if (data.phase === 'waiting') {
+    document.getElementById('lobby').style.display = 'none';
+    document.getElementById('waiting').style.display = 'flex';
+  }
+}
+
+function onRoundOver(data) {
+  document.getElementById('modalWinner').textContent = data.winner;
+  const table = document.getElementById('scoreTable');
+  table.innerHTML = `<tr><th>Player</th><th>Penalty Points</th></tr>`;
+  (data.scores || []).forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.name}</td><td class="${s.points===0?'zero':''}">${s.points===0?'🏆 Winner':s.points}</td>`;
+    table.appendChild(tr);
+  });
+  document.getElementById('newRoundBtn').style.display = 'block';
+  document.getElementById('roundModal').classList.add('show');
+}
+
+// ── Lobby Actions ──
+function joinRoom() {
+  const code = document.getElementById('roomCode').value.trim().toUpperCase();
+  if (!code) { showToast('Please enter a room code'); return; }
+  roomId = code;
+  wsSend('join_room', { room_id: code });
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('waiting').style.display = 'flex';
+  document.getElementById('displayRoomCode').textContent = code;
+}
+function createRoom() {
+  wsSend('create_room', { game_type: 'rummy' });
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('waiting').style.display = 'flex';
+}
+function startGame() { wsSend('start_game', {}); }
+
+// ── Game Actions ──
+function drawDeck() { if (!isMyTurn() || state?.drawnThisTurn) return; wsSend('draw_deck', {}); }
+function drawDiscard() { if (!isMyTurn() || state?.drawnThisTurn) return; wsSend('draw_discard', {}); }
+function layMeld() {
+  if (!isMyTurn() || !state?.drawnThisTurn || selectedCards.size < 3) return;
+  wsSend('lay_meld', { card_ids: [...selectedCards] }); selectedCards.clear();
+}
+function discardSelected() {
+  if (!isMyTurn() || !state?.drawnThisTurn || selectedCards.size !== 1) return;
+  wsSend('discard', { card_id: [...selectedCards][0] }); selectedCards.clear();
+}
+function declareRummy() {
+  if (!isMyTurn() || !state?.drawnThisTurn || selectedCards.size !== 1) return;
+  wsSend('declare', { discard_card_id: [...selectedCards][0] }); selectedCards.clear();
+}
+function newRound() { wsSend('new_round', {}); closeModal(); }
+function closeModal() { document.getElementById('roundModal').classList.remove('show'); }
+
+connectWS();
+</script>
+</body>
+</html>

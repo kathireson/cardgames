@@ -1,0 +1,34 @@
+server:
+  host: "0.0.0.0"
+  port: 8443
+  read_timeout: 15s
+  write_timeout: 15s
+
+tls:
+  cert_file: "/opt/cardgames/certs/fullchain.pem"
+  key_file: "/opt/cardgames/certs/privkey.pem"
+
+auth:
+  # jwt_secret loaded from env var CARDGAMES_JWT_SECRET
+  token_expiry: 24h
+  bcrypt_cost: 12
+
+admin:
+  usernames:
+    - "admin"
+    - "admin1"
+
+database:
+  path: "./data/cardgames.db"
+
+rooms:
+  idle_timeout: 30m
+  cleanup_interval: 5m
+  max_rooms: 50
+
+games:
+  rummy:
+    min_players: 2
+    max_players: 6
+    cards_per_hand: 7
+    leaderboard_ranking: "least_penalty"

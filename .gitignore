@@ -1,0 +1,27 @@
+# Runtime data
+data/
+*.db
+
+# Certificates
+certs/
+*.pem
+*.p12
+*.jks
+
+# Binary
+cardgames-server
+cardgames-server.exe
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (legacy rummy-game)
+node_modules/
+*.exe

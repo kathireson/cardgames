@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card Games Hub</title>
+  <meta name="description" content="Online multiplayer card games platform">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface-2: #1a1a28;
+      --border: #2a2a3a;
+      --border-hover: #3a3a5a;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --gold-dim: rgba(201, 168, 76, 0.15);
+      --cream: #f0ece4;
+      --text-dim: #7a7890;
+      --text-muted: #4a4860;
+      --red: #e74c3c;
+      --green: #2ecc71;
+      --blue: #5b7fff;
+      --radius: 12px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--cream);
+      min-height: 100vh;
+    }
+
+    /* Utility */
+    .hidden {
+      display: none !important;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Header */
+    .header {
+      padding: 1.25rem 0;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10, 10, 15, 0.9);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      cursor: pointer;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .user-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+
+    .btn-sm {
+      padding: .4rem .9rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: .65rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-dim);
+      transition: all .2s;
+    }
+
+    .btn-sm:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Auth Section */
+    #auth-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 70px);
+      padding: 2rem;
+      background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(201, 168, 76, .06) 0%, transparent 70%);
+    }
+
+    .auth-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+      margin-bottom: .3rem;
+    }
+
+    .auth-subtitle {
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 2rem;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: .6rem;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-dim);
+      border: none;
+      transition: all .2s;
+    }
+
+    .auth-tab.active {
+      background: var(--gold-dim);
+      color: var(--gold);
+    }
+
+    .field-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .6rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: .4rem;
+      display: block;
+    }
+
+    input {
+      width: 100%;
+      padding: .7rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      margin-bottom: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    input:focus {
+      border-color: var(--gold);
+    }
+
+    .btn {
+      width: 100%;
+      padding: .8rem;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .2s;
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: #0a0a0f;
+    }
+
+    .btn-primary:hover {
+      background: var(--gold-light);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .auth-error {
+      color: var(--red);
+      font-size: .8rem;
+      margin-bottom: 1rem;
+      min-height: 1.2rem;
+    }
+
+    /* Main Content */
+    #main-section {
+      padding: 2rem 0 4rem;
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--cream);
+      margin-bottom: .5rem;
+    }
+
+    .section-desc {
+      color: var(--text-dim);
+      font-size: .9rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Game Cards */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 3rem;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      cursor: pointer;
+      transition: all .25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(201, 168, 76, .1);
+    }
+
+    .game-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      opacity: 0;
+      transition: opacity .25s;
+    }
+
+    .game-card:hover::before {
+      opacity: 1;
+    }
+
+    .game-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .game-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: .25rem;
+    }
+
+    .game-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: .65rem;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+
+    /* Game Lobby */
+    #game-lobby {
+      padding: 2rem 0;
+    }
+
+    .lobby-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .back-btn {
+      padding: .5rem .75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all .2s;
+    }
+
+    .back-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .lobby-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      color: var(--gold);
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media(max-width:640px) {
+      .lobby-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lobby-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    .panel-title {
+      font-family: 'DM Mono', monospace;
+      font-size: .65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 1rem;
+    }
+
+    .room-list {
+      list-style: none;
+    }
+
+    .room-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .65rem .75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: .5rem;
+      transition: border-color .2s;
+    }
+
+    .room-item:hover {
+      border-color: var(--gold);
+    }
+
+    .room-id {
+      font-family: 'DM Mono', monospace;
+      font-size: .85rem;
+      color: var(--gold);
+      letter-spacing: 2px;
+    }
+
+    .room-players {
+      font-size: .8rem;
+      color: var(--text-dim);
+    }
+
+    .btn-join {
+      padding: .35rem .7rem;
+      border-radius: 6px;
+      border: 1px solid var(--gold);
+      background: transparent;
+      color: var(--gold);
+      font-family: 'DM Mono', monospace;
+      font-size: .6rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .btn-join:hover {
+      background: var(--gold);
+      color: #0a0a0f;
+    }
+
+    .no-rooms {
+      color: var(--text-muted);
+      font-size: .85rem;
+      font-style: italic;
+      padding: .5rem 0;
+    }
+
+    /* Create Room */
+    .create-section {
+      display: flex;
+      gap: .75rem;
+    }
+
+    .create-section input {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .create-section .btn {
+      width: auto;
+      padding: .7rem 1.5rem;
+    }
+
+    /* Leaderboard */
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .lb-table th {
+      font-family: 'DM Mono', monospace;
+      font-size: .6rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      text-align: left;
+      padding: .4rem .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lb-table td {
+      padding: .5rem;
+      font-size: .85rem;
+      border-bottom: 1px solid rgba(255, 255, 255, .03);
+    }
+
+    .lb-rank {
+      color: var(--gold);
+      font-family: 'DM Mono', monospace;
+      font-weight: 700;
+    }
+
+    .lb-empty {
+      color: var(--text-muted);
+      font-size: .85rem;
+      font-style: italic;
+      padding: 1rem 0;
+    }
+
+    /* Admin */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .6rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: .25rem;
+    }
+
+    /* User List */
+    .stat-card {
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+
+    .stat-card:hover {
+      border-color: var(--gold);
+    }
+
+    #users-list {
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .room-item {
+      transition: border-color .2s;
+      border: 1px solid transparent;
+    }
+
+    .btn-page {
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+
+    .btn-page:hover:not(.disabled) {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .btn-page.disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      padding: .6rem 1.2rem;
+      border-radius: 8px;
+      font-size: .85rem;
+      font-family: 'DM Mono', monospace;
+      z-index: 300;
+      white-space: nowrap;
+      transition: transform .3s;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #toast.error {
+      background: #2c1010;
+      border: 1px solid var(--red);
+      color: var(--red);
+    }
+
+    #toast.success {
+      background: #0c2c10;
+      border: 1px solid var(--green);
+      color: var(--green);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <div class="header-inner container">
+      <div class="logo" onclick="showHome()">♠ Card Games</div>
+      <div class="header-right">
+        <span class="user-badge hidden" id="userBadge"></span>
+        <button class="btn-sm hidden" id="adminBtn" onclick="showAdmin()">Admin</button>
+        <button class="btn-sm hidden" id="logoutBtn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth -->
+  <div id="auth-section">
+    <div class="auth-title">Card Games</div>
+    <div class="auth-subtitle">Play with friends · Multiplayer</div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+        <button class="auth-tab" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+      <div class="auth-error" id="authError"></div>
+      <label class="field-label">Username</label>
+      <input id="authUser" type="text" placeholder="Enter username" maxlength="20" autocomplete="username">
+      <label class="field-label">Password</label>
+      <input id="authPass" type="password" placeholder="Enter password" maxlength="72" autocomplete="current-password">
+      <button class="btn btn-primary" id="authSubmit" onclick="submitAuth()">Login</button>
+    </div>
+  </div>
+
+  <!-- Main: Game Selection -->
+  <div id="main-section" class="container hidden">
+    <h1 class="section-title">Choose a Game</h1>
+    <p class="section-desc">Select a card game to play, view leaderboards, or create a room.</p>
+    <div class="games-grid" id="gamesGrid"></div>
+  </div>
+
+  <!-- Game Lobby -->
+  <div id="game-lobby" class="container hidden">
+    <div class="lobby-header">
+      <button class="back-btn" onclick="showHome()">←</button>
+      <div class="lobby-title" id="lobbyTitle">Rummy</div>
+    </div>
+    <div class="lobby-grid">
+      <div class="lobby-panel">
+        <div class="panel-title">Open Rooms</div>
+        <ul class="room-list" id="roomList"></ul>
+        <div class="panel-title" style="margin-top:1.25rem">Create Room</div>
+        <button class="btn btn-primary" onclick="createRoom()" style="max-width:200px">Create Room</button>
+      </div>
+      <div class="lobby-panel">
+        <div class="panel-title">Leaderboard</div>
+        <div id="leaderboardContent">
+          <div class="lb-empty">Loading...</div>
+        </div>
+      </div>
+    </div>
+    <div class="lobby-panel" style="margin-top:1rem">
+      <div class="panel-title">Join by Code</div>
+      <div class="create-section">
+        <input id="joinCodeInput" type="text" placeholder="Room code (e.g. A1B2C)" maxlength="10"
+          style="text-transform:uppercase">
+        <button class="btn btn-primary" onclick="joinByCode()">Join</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin -->
+  <div id="admin-section" class="container hidden">
+    <div class="lobby-header">
+      <button class="back-btn" onclick="showHome()">←</button>
+      <div class="lobby-title">Admin Dashboard</div>
+    </div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="lobby-panel">
+      <div class="panel-title">Active Rooms</div>
+      <div id="adminRooms"></div>
+    </div>
+    <div class="lobby-panel" style="margin-top:1.5rem; border-left:3px solid var(--red)">
+      <div class="panel-title" style="color:var(--red)">Danger Zone</div>
+      <button class="btn btn-primary" style="background:var(--red); color:#fff; width:100%;" onclick="confirmWipe()">
+        ♢ Wipe Database (Remove All Users & Rooms)
+      </button>
+      <div id="wipeStatus" style="margin-top:.75rem; font-size:.8rem; color:var(--text-dim)"></div>
+    </div>
+    <div class="lobby-panel" style="margin-top:1.5rem">
+      <div class="panel-title">Registered Users</div>
+      <div id="users-list" style="margin-bottom:1rem"></div>
+      <div id="users-pagination"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    let currentUser = null;
+    let currentGame = null;
+    let authMode = 'login';
+    let isAdmin = false;
+    const API = '';
+
+    function showToast(msg, type = 'error') {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.className = type + ' show';
+      setTimeout(() => t.className = type, 3000);
+    }
+
+    // ── Auth ──
+    function switchTab(mode) {
+      authMode = mode;
+      document.querySelectorAll('.auth-tab').forEach((t, i) => t.classList.toggle('active', (mode === 'login' ? i === 0 : i === 1)));
+      document.getElementById('authSubmit').textContent = mode === 'login' ? 'Login' : 'Sign Up';
+      document.getElementById('authError').textContent = '';
+    }
+
+    async function submitAuth() {
+      const user = document.getElementById('authUser').value.trim();
+      const pass = document.getElementById('authPass').value;
+      document.getElementById('authError').textContent = '';
+      if (!user || !pass) { document.getElementById('authError').textContent = 'Please fill in all fields'; return; }
+      try {
+        const url = authMode === 'login' ? '/api/auth/login' : '/api/auth/signup';
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) });
+        const data = await res.json();
+        if (!res.ok) { document.getElementById('authError').textContent = data.error || 'Error'; return; }
+        if (authMode === 'signup') { showToast('Account created! Logging in...', 'success'); await login(user, pass); }
+        else { currentUser = data.username; onLoggedIn(); }
+      } catch (e) { document.getElementById('authError').textContent = 'Network error'; }
+    }
+
+    async function login(u, p) {
+      const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) });
+      const data = await res.json();
+      if (res.ok) { currentUser = data.username; onLoggedIn(); }
+    }
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) { const data = await res.json(); currentUser = data.username; onLoggedIn(); return; }
+      } catch (e) { }
+      showAuth();
+    }
+
+    function onLoggedIn() {
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('main-section').classList.remove('hidden');
+      document.getElementById('userBadge').textContent = '♠ ' + currentUser;
+      document.getElementById('userBadge').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      loadGames();
+      checkAdminStatus();
+    }
+
+    async function checkAdminStatus() {
+      try {
+        const res = await fetch('/api/stats');
+        if (res.ok) { isAdmin = true; document.getElementById('adminBtn').classList.remove('hidden'); }
+      } catch (e) { }
+    }
+
+    function showAuth() {
+      document.getElementById('auth-section').classList.remove('hidden');
+      document.getElementById('main-section').classList.add('hidden');
+      document.getElementById('game-lobby').classList.add('hidden');
+      document.getElementById('admin-section').classList.add('hidden');
+      document.getElementById('userBadge').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('adminBtn').classList.add('hidden');
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      currentUser = null; isAdmin = false; showAuth();
+    }
+
+    // ── Games ──
+    const gameIcons = { rummy: '🃏', bluff: '🎭', poker: '♠', hearts: '♥' };
+
+    async function loadGames() {
+      try {
+        const res = await fetch('/api/games');
+        const data = await res.json();
+        const grid = document.getElementById('gamesGrid');
+        grid.innerHTML = '';
+        (data.games || []).forEach(g => {
+          const card = document.createElement('div');
+          card.className = 'game-card';
+          card.onclick = () => openGameLobby(g.type);
+          card.innerHTML = `
+        <div class="game-icon">${gameIcons[g.type] || '🎴'}</div>
+        <div class="game-name">${g.type.charAt(0).toUpperCase() + g.type.slice(1)}</div>
+        <div class="game-meta">${g.min_players}-${g.max_players} players</div>`;
+          grid.appendChild(card);
+        });
+      } catch (e) { showToast('Failed to load games'); }
+    }
+
+    // ── Game Lobby ──
+    function showHome() {
+      document.getElementById('main-section').classList.remove('hidden');
+      document.getElementById('game-lobby').classList.add('hidden');
+      document.getElementById('admin-section').classList.add('hidden');
+    }
+
+    async function openGameLobby(gameType) {
+      currentGame = gameType;
+      document.getElementById('main-section').classList.add('hidden');
+      document.getElementById('game-lobby').classList.remove('hidden');
+      document.getElementById('lobbyTitle').textContent = gameType.charAt(0).toUpperCase() + gameType.slice(1);
+      loadRooms();
+      loadLeaderboard();
+    }
+
+    async function loadRooms() {
+      try {
+        const res = await fetch(`/api/rooms?gameType=${currentGame}`);
+        const data = await res.json();
+        const list = document.getElementById('roomList');
+        list.innerHTML = '';
+        const rooms = (data.rooms || []).filter(r => r.status === 'waiting');
+        if (rooms.length === 0) { list.innerHTML = '<div class="no-rooms">No open rooms. Create one!</div>'; return; }
+        rooms.forEach(r => {
+          const li = document.createElement('li');
+          li.className = 'room-item';
+          li.innerHTML = `
+        <div><span class="room-id">${r.id}</span> <span class="room-players">${r.players.length}/${r.max_players} players</span></div>
+        <button class="btn-join" onclick="joinRoom('${r.id}')">Join</button>`;
+          list.appendChild(li);
+        });
+      } catch (e) { showToast('Failed to load rooms'); }
+    }
+
+    async function createRoom() {
+      try {
+        const res = await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gameType: currentGame }) });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || 'Failed to create room'); return; }
+        window.location.href = `/games/${currentGame}/?room=${data.roomId}`;
+      } catch (e) { showToast('Network error'); }
+    }
+
+    async function joinRoom(roomId) {
+      try {
+        const res = await fetch(`/api/rooms/${roomId}/join`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || 'Failed to join'); return; }
+        window.location.href = `/games/${currentGame}/?room=${roomId}`;
+      } catch (e) { showToast('Network error'); }
+    }
+
+    function joinByCode() {
+      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!code) { showToast('Enter a room code'); return; }
+      joinRoom(code);
+    }
+
+    async function loadLeaderboard() {
+      try {
+        const res = await fetch(`/api/leaderboard/${currentGame}`);
+        const data = await res.json();
+        const el = document.getElementById('leaderboardContent');
+        const entries = data.entries || [];
+        if (entries.length === 0) { el.innerHTML = '<div class="lb-empty">No games played yet</div>'; return; }
+        let html = '<table class="lb-table"><tr><th>#</th><th>Player</th><th>W</th><th>L</th><th>GP</th>';
+        if (data.ranking_strategy === 'least_penalty') html += '<th>Penalty</th>';
+        else if (data.ranking_strategy === 'most_points') html += '<th>Points</th>';
+        html += '</tr>';
+        entries.forEach((e, i) => {
+          html += `<tr><td class="lb-rank">${i + 1}</td><td>${e.username}</td><td>${e.wins}</td><td>${e.losses}</td><td>${e.games_played}</td>`;
+          if (data.ranking_strategy === 'least_penalty') html += `<td>${e.total_penalty_points}</td>`;
+          else if (data.ranking_strategy === 'most_points') html += `<td>${e.total_score_points}</td>`;
+          html += '</tr>';
+        });
+        el.innerHTML = html + '</table>';
+      } catch (e) { document.getElementById('leaderboardContent').innerHTML = '<div class="lb-empty">Failed to load</div>'; }
+    }
+
+    // ── Admin ──
+    async function showAdmin() {
+      document.getElementById('main-section').classList.add('hidden');
+      document.getElementById('game-lobby').classList.add('hidden');
+      document.getElementById('admin-section').classList.remove('hidden');
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        // Store stats data for handlers
+        const statsData = { rooms: data.rooms || [], games: data.games || [], onlineUsers: data.online_users || 0 };
+        document.getElementById('admin-section').dataset.rooms = JSON.stringify(statsData.rooms || []);
+        document.getElementById('admin-section').dataset.games = JSON.stringify(statsData.games || []);
+        document.getElementById('admin-section').dataset.onlineUsers = statsData.onlineUsers || 0;
+        document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card" onclick="showActiveRooms()"><div class="stat-value">${data.active_rooms}</div><div class="stat-label">Active Rooms</div></div>
+      <div class="stat-card" onclick="showOnlineUsers()"><div class="stat-value">${data.online_users}</div><div class="stat-label">Online Users</div></div>
+      <div class="stat-card" onclick="showUserList()"><div class="stat-value">${data.total_registered_users}</div><div class="stat-label">Total Users</div></div>
+      <div class="stat-card" onclick="showGamesToday()"><div class="stat-value">${data.completed_games_today}</div><div class="stat-label">Games Today</div></div>
+      <div class="stat-card" onclick="showTotalGames()"><div class="stat-value">${data.total_completed_games}</div><div class="stat-label">Total Games</div></div>`;
+        const rooms = data.rooms || [];
+        const el = document.getElementById('adminRooms');
+        if (rooms.length === 0) { el.innerHTML = '<div class="no-rooms">No active rooms</div>'; return; }
+        el.innerHTML = rooms.map(r => `<div class="room-item"><div><span class="room-id">${r.id}</span> <span class="room-players">${r.game_type} · ${r.status} · ${r.players.join(', ')}</span></div></div>`).join('');
+      } catch (e) { showToast('Failed to load stats' + e.message); }
+
+      // Initialize user list panel (hidden by default)
+      hideUserList();
+    }
+
+    function showUserList() {
+      // Hide all stat cards
+      document.querySelectorAll('.stat-card').forEach(card => {
+        card.style.cursor = 'default';
+        card.style.color = '';
+      });
+
+      // Show user list
+      loadUsers(0);
+    }
+
+    function hideUserList() {
+      document.getElementById('users-list').innerHTML = '<div class="no-rooms" style="color:var(--text-muted); font-size:.8rem">Click on a stat to view its data</div>';
+      document.getElementById('users-pagination').innerHTML = '';
+    }
+
+    // ── Stat Card Handlers ──
+    function showActiveRooms() {
+      document.querySelectorAll('.stat-card').forEach(card => {
+        card.style.cursor = 'default';
+        card.style.color = '';
+      });
+      const rooms = document.getElementById('adminRooms');
+      if (rooms) {
+        const roomsData = JSON.parse(document.getElementById('admin-section').dataset.rooms || '[]');
+        if (roomsData.length === 0) {
+          rooms.innerHTML = '<div class="no-rooms">No active rooms</div>';
+        } else {
+          rooms.innerHTML = roomsData.map(r => `<div class="room-item"><div><span class="room-id">${r.id}</span> <span class="room-players">${r.game_type} · ${r.status} · ${r.players.join(', ')}</span></div></div>`).join('');
+        }
+      }
+    }
+
+    function showOnlineUsers() {
+      document.querySelectorAll('.stat-card').forEach(card => {
+        card.style.cursor = 'default';
+        card.style.color = '';
+      });
+      const el = document.getElementById('users-list');
+      if (el) {
+        el.innerHTML = `<div style="font-size:1.1rem; color:var(--gold)">⚡ ${document.getElementById('admin-section').dataset.onlineUsers || 0} users currently online</div>`;
+      }
+    }
+
+    function showGamesToday() {
+      document.querySelectorAll('.stat-card').forEach(card => {
+        card.style.cursor = 'default';
+        card.style.color = '';
+      });
+      const el = document.getElementById('users-list');
+      if (el) {
+        const today = new Date();
+        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+        const gamesJson = document.getElementById('admin-section').dataset.games || '[]';
+        const games = JSON.parse(gamesJson).filter(g => {
+          const gDate = new Date(g.created_at);
+          return gDate >= start && gDate <= end;
+        });
+        el.innerHTML = `<div style="font-size:1.1rem; color:var(--gold)">🎮 ${games.length} games completed today</div>`;
+        const gamesData = JSON.parse(gamesJson);
+        if (gamesData.length > 0) {
+          el.innerHTML += `<div style="margin-top:.5rem; font-size:.85rem; color:var(--text-dim)">Recent games:</div>`;
+          el.innerHTML += (gamesData.slice(-10).reverse().map(g => {
+            const date = new Date(g.created_at).toLocaleTimeString();
+            return `<div style="padding:.25rem 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:.8rem">${g.room_id} · ${date} · ${g.status}</div>`;
+          }).join(''));
+        }
+      }
+    }
+
+    function showTotalGames() {
+      document.querySelectorAll('.stat-card').forEach(card => {
+        card.style.cursor = 'default';
+        card.style.color = '';
+      });
+      const el = document.getElementById('users-list');
+      if (el) {
+        const gamesJson = document.getElementById('admin-section').dataset.games || '[]';
+        const games = JSON.parse(gamesJson);
+        el.innerHTML = `<div style="font-size:1.1rem; color:var(--gold)">🏆 ${games.length} games completed all-time</div>`;
+        if (games.length > 0) {
+          el.innerHTML += `<div style="margin-top:.5rem; font-size:.85rem; color:var(--text-dim)">Recent games:</div>`;
+          el.innerHTML += (games.slice(-10).reverse().map(g => {
+            const date = new Date(g.created_at).toLocaleString();
+            return `<div style="padding:.25rem 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:.8rem">${g.room_id} · ${date} · ${g.status}</div>`;
+          }).join(''));
+        }
+      }
+    }
+
+    async function loadUsers(offset = 0) {
+      try {
+        const res = await fetch(`/api/users?offset=${offset}&limit=20`);
+        if (!res.ok) throw new Error('Failed to load users');
+        const data = await res.json();
+
+        const usersContainer = document.getElementById('users-list');
+        const paginationContainer = document.getElementById('users-pagination');
+
+        if (!usersContainer || !paginationContainer) return;
+
+        const users = data.users || [];
+        const total = data.total || 0;
+        const totalPages = data.total_pages || 1;
+        const hasPrev = data.has_prev || false;
+        const hasNext = data.has_next || false;
+
+        if (users.length === 0 && total === 0) {
+          usersContainer.innerHTML = '<div class="no-rooms" style="color:var(--text-muted); font-size:.8rem">No registered users</div>';
+        } else {
+          usersContainer.innerHTML = users.map(u => `
+        <div class="room-item" style="flex-direction:column; text-align:left;">
+          <div style="font-weight:500; color:var(--gold)">${u.username}</div>
+          <div style="font-size:.75rem; color:var(--text-dim); margin-top:.25rem">Registered: ${new Date(u.created_at).toLocaleDateString()}</div>
+        </div>
+      `).join('');
+        }
+
+        // Build pagination controls
+        let paginatesHtml = '<button class="btn-sm btn-page" id="pageFirst">« First</button> ';
+        paginatesHtml += `<button class="btn-sm btn-page ${!hasPrev ? 'disabled' : ''}" id="pagePrev">‹ Prev</button>`;
+        paginatesHtml += ` <span style="font-family:'DM Mono'; font-size:.7rem; color:var(--text-dim)">Page ${offset > 0 ? (offset / 20 + 1) : 1} of ${totalPages}</span>`;
+        paginatesHtml += ` <button class="btn-sm btn-page ${!hasNext ? 'disabled' : ''}" id="pageNext">Next ›</button>`;
+        paginatesHtml += '<button class="btn-sm btn-page" id="pageLast">Last »</button>';
+        paginationContainer.innerHTML = paginatesHtml;
+
+        // Attach pagination handlers
+        document.getElementById('pageFirst').onclick = () => loadUsers(0);
+        document.getElementById('pagePrev').onclick = () => loadUsers(offset - 20);
+        document.getElementById('pageNext').onclick = () => loadUsers(offset + 20);
+        document.getElementById('pageLast').onclick = () => loadUsers((totalPages - 1) * 20);
+
+      } catch (e) {
+        console.error('Error loading users:', e);
+      }
+    }
+
+    // ── Wipe Database ──
+    async function confirmWipe() {
+      const confirmed = confirm('⚠️ WARNING: This will permanently delete ALL users, rooms, and game data.\n\nThis action CANNOT be undone!\n\nClick OK to confirm, or Cancel to keep your data.');
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch('/api/admin/wipe', { method: 'POST' });
+        if (res.ok) {
+          document.getElementById('wipeStatus').textContent = '✓ Database wiped successfully. Redirecting...';
+          document.getElementById('wipeStatus').style.color = 'var(--green)';
+          setTimeout(() => location.reload(), 1500);
+        } else {
+          const data = await res.json();
+          document.getElementById('wipeStatus').textContent = '✗ ' + (data.error || 'Wipe failed');
+          document.getElementById('wipeStatus').style.color = 'var(--red)';
+        }
+      } catch (e) {
+        document.getElementById('wipeStatus').textContent = '✗ Network error';
+        document.getElementById('wipeStatus').style.color = 'var(--red)';
+      }
+    }
+
+    // ── Init ──
+    checkAuth();
+  </script>
+</body>
+
+</html>

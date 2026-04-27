@@ -1,0 +1,23 @@
+[Unit]
+Description=Card Games Platform Server
+After=network.target
+
+[Service]
+Type=simple
+User=kathi
+Group=kathi
+WorkingDirectory=/opt/cardgames
+ExecStart=/opt/cardgames/cardgames-server -config /opt/cardgames/config.yaml
+
+# Environment configuration
+Environment=CARDGAMES_JWT_SECRET=replace_me_with_a_secure_random_string_min_32_chars
+
+# Security Hardening
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
