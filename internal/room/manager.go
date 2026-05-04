@@ -3,6 +3,7 @@ package room
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"cardgames/internal/game"
+	"cardgames/internal/leaderboard"
 )
 
 // Manager handles room lifecycle — creation, joining, leaving, and game actions.
@@ -63,6 +65,14 @@ func (m *Manager) CreateRoom(gameType, creator string) (*Room, error) {
 		Players:      []string{creator},
 		CreatedAt:    time.Now().UTC(),
 		LastActivity: time.Now().UTC(),
+	}
+
+	// Get engine and leaderboard store before saving
+	engine, err := m.registry.Get(gameType)
+	if err == nil {
+		room.GameEngine = engine
+		// Create a store instance for this game type (reuse the same DB)
+		room.LeaderboardStore = leaderboard.NewStore(m.store.DB())
 	}
 
 	m.mu.Lock()
@@ -119,6 +129,10 @@ func (m *Manager) JoinRoom(roomID, username string) (*Room, error) {
 	room.Players = append(room.Players, username)
 	room.LastActivity = time.Now().UTC()
 	m.playerRoom[username] = roomID
+
+	// Set engine and leaderboard store for this room
+	room.GameEngine = engine
+	room.LeaderboardStore = leaderboard.NewStore(m.store.DB())
 
 	if err := m.store.Save(room, nil); err != nil {
 		log.Printf("WARN: failed to persist room %s: %v", roomID, err)
@@ -292,6 +306,33 @@ func (m *Manager) HandleAction(roomID, username string, action game.Action) (*Ro
 	newState, events, err := engine.HandleAction(room.GameState, username, action)
 	if err != nil {
 		return nil, nil, err
+	}
+
+	// Update leaderboard based on events
+	for _, event := range events {
+		if event.Type == "round_over" || event.Type == "game_ended_single_player" {
+			payloadBytes, _ := json.Marshal(event.Payload)
+			var payloadData struct {
+				Winner string `json:"winner"`
+				Scores []struct {
+					Name   string `json:"name"`
+					Points int    `json:"points"`
+				} `json:"scores"`
+			}
+			if err := json.Unmarshal(payloadBytes, &payloadData); err == nil {
+				for _, s := range payloadData.Scores {
+					won := (s.Name == payloadData.Winner)
+					var penalty, score int
+					if !won {
+						penalty = s.Points
+					} else {
+						score = s.Points
+					}
+					// Record stats in the leaderboard store
+					_ = room.LeaderboardStore.UpdateEntry(room.GameType, s.Name, won, penalty, score)
+				}
+			}
+		}
 	}
 
 	room.GameState = newState

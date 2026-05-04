@@ -11,12 +11,14 @@ certs/
 # Binary
 cardgames-server
 cardgames-server.exe
+bin/
 
 # IDE
 .idea/
 .vscode/
 *.swp
 *.swo
+.claude/
 
 # OS
 .DS_Store

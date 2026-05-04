@@ -20,6 +20,7 @@ import (
 	"cardgames/internal/cleanup"
 	"cardgames/internal/config"
 	"cardgames/internal/game"
+	"cardgames/internal/games/indian_rummy"
 	"cardgames/internal/games/rummy"
 	"cardgames/internal/leaderboard"
 	"cardgames/internal/room"
@@ -67,6 +68,7 @@ func main() {
 	// Register game engines
 	registry := game.NewRegistry()
 	registry.Register(rummy.NewEngine())
+	registry.Register(indian_rummy.NewEngine())
 	log.Printf("Registered game engines: %v", registry.List())
 
 	// Ensure leaderboard buckets for all registered games
@@ -177,6 +179,7 @@ func main() {
 	// Static file serving
 	r.Get("/", serveFile("web/home/index.html"))
 	r.Handle("/games/rummy/*", http.StripPrefix("/games/rummy/", http.FileServer(http.Dir("web/games/rummy"))))
+	r.Handle("/games/indian_rummy/*", http.StripPrefix("/games/indian_rummy/", http.FileServer(http.Dir("web/games/indian_rummy"))))
 
 	// Start cleanup goroutine
 	ctx, cancel := context.WithCancel(context.Background())

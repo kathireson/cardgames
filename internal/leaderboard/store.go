@@ -28,6 +28,14 @@ func NewStore(db *bolt.DB) *Store {
 	return &Store{db: db}
 }
 
+// InitGame initializes the store for a specific game type, creating the bucket if needed.
+func (s *Store) InitGame(gameType string) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		_, err := tx.CreateBucketIfNotExists(bucketName(gameType))
+		return err
+	})
+}
+
 func bucketName(gameType string) []byte {
 	return []byte("leaderboard:" + gameType)
 }

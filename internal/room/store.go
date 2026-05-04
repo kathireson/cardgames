@@ -14,6 +14,11 @@ type Store struct {
 	db *bolt.DB
 }
 
+// DB returns the underlying bolt.DB instance.
+func (s *Store) DB() *bolt.DB {
+	return s.db
+}
+
 // NewStore creates a new room store and ensures the rooms bucket exists.
 func NewStore(db *bolt.DB) (*Store, error) {
 	err := db.Update(func(tx *bolt.Tx) error {
