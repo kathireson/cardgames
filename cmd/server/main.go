@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -38,6 +39,13 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 	log.Printf("Config loaded (port=%d, db=%s)", cfg.Server.Port, cfg.Database.Path)
+
+	// Ensure database directory exists
+	if dir := filepath.Dir(cfg.Database.Path); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0750); err != nil {
+			log.Fatalf("Failed to create database directory %s: %v", dir, err)
+		}
+	}
 
 	// Open database
 	db, err := bolt.Open(cfg.Database.Path, 0600, &bolt.Options{Timeout: 5 * time.Second})

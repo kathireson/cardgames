@@ -7,11 +7,14 @@ certs/
 *.pem
 *.p12
 *.jks
+homelab.keys*
 
 # Binary
 cardgames-server
 cardgames-server.exe
 bin/
+deployment-script.ps1
+build/
 
 # IDE
 .idea/
