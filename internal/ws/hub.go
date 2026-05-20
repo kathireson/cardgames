@@ -280,6 +280,21 @@ func (h *Hub) handleMessage(username string, msg IncomingMessage) {
 			h.BroadcastRoomUpdate(rm)
 		}
 
+	case "quit_game":
+		if !inRoom {
+			return
+		}
+		rm, ok := h.roomMgr.GetRoom(roomID)
+		if !ok {
+			return
+		}
+		// Broadcast quit event to all players before ending the room
+		h.BroadcastEvent(rm, game.Event{
+			Type: "game_quit",
+			Payload: map[string]string{"username": username},
+		})
+		h.roomMgr.EndRoom(roomID)
+
 	case "start_game":
 		if !inRoom {
 			h.SendError(username, "not in a room")

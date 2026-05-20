@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE - Tournament of Shadows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0a08;
+    --felt: #11221b;
+    --felt-light: #163628;
+    --gold: #dfb75c;
+    --gold-light: #f7d983;
+    --cream: #f4eee1;
+    --red: #d33828;
+    --red-light: #f35848;
+    --black: #1e1e1e;
+    --card-bg: #fcfbfa;
+    --card-border: #e2dcca;
+    --text-dim: #90826b;
+    --panel: #161511;
+    --panel-border: #2c2820;
+    --selected: #dfb75c;
+    --radius: 12px;
+    --card-w: 68px;
+    --card-h: 96px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Lobby ── */
+  #lobby {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(223,183,92,0.08) 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .lobby-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1;
+    text-align: center;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.3rem;
+  }
+  .lobby-subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .lobby-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+  }
+
+  .field-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: #0f0e0c;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input:focus { border-color: var(--gold); }
+
+  .btn {
+    width: 100%;
+    padding: 0.85rem;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .btn-primary {
+    background: var(--gold);
+    color: #0f0e0c;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text-dim);
+    margin-top: 0.75rem;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--panel-border);
+  }
+
+  /* ── Waiting Room ── */
+  #waiting {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .waiting-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  .room-code {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+  }
+  .room-code span {
+    color: var(--gold);
+    font-size: 1rem;
+    letter-spacing: 5px;
+  }
+
+  .player-list {
+    list-style: none;
+    width: 100%;
+    max-width: 360px;
+    margin-bottom: 2rem;
+  }
+  .player-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+  }
+  .player-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #0f0e0c;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .host-badge {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  /* ── Game Table ── */
+  #game {
+    display: none;
+    flex-direction: column;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 100% 85% at 50% 50%, var(--felt-light) 0%, var(--felt) 60%, #0a110d 100%);
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+    background: rgba(10,10,8,0.85);
+    border-bottom: 1px solid rgba(223,183,92,0.15);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .top-bar-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .turn-indicator {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    transition: all 0.3s;
+  }
+  .turn-indicator.your-turn {
+    background: var(--gold);
+    color: #0f0e0c;
+    animation: pulse-gold 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-gold {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(223,183,92,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(223,183,92,0); }
+  }
+
+  /* ── Opponents Row ── */
+  .opponents-row {
+    display: flex;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 1rem 1.5rem 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .opponent-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    min-width: 140px;
+    position: relative;
+    transition: all 0.25s;
+  }
+  .opponent-chip.active-player {
+    border-color: var(--gold);
+    background: rgba(223,183,92,0.08);
+    box-shadow: 0 0 15px rgba(223,183,92,0.1);
+  }
+  .opp-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .opp-avatar {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: #333;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--cream);
+  }
+  .opp-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .opp-cards {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+  .opp-aces {
+    display: flex;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    margin-top: 0.2rem;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding-top: 0.2rem;
+  }
+  .ace-badge {
+    color: rgba(255,255,255,0.15);
+    font-weight: bold;
+  }
+  .ace-badge.active-ace {
+    color: var(--gold);
+    text-shadow: 0 0 5px rgba(223,183,92,0.5);
+  }
+  .ace-badge.active-ace.red-ace {
+    color: var(--red-light);
+    text-shadow: 0 0 5px rgba(243,88,72,0.5);
+  }
+
+  /* ── Table Center: Trick Area ── */
+  .table-center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+    padding: 1.5rem;
+    gap: 1rem;
+  }
+
+  .trick-board {
+    background: rgba(0,0,0,0.3);
+    border: 2px solid rgba(223,183,92,0.1);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 480px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+  }
+
+  .trick-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 1.25rem;
+    text-align: center;
+  }
+
+  .trick-suit-indicator {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    font-size: 0.75rem;
+    color: var(--cream);
+    margin-top: 0.25rem;
+  }
+
+  .trick-discards {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    min-height: 130px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .discarded-card-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .discarded-by {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── Card Styles ── */
+  .card {
+    width: var(--card-w);
+    height: var(--card-h);
+    border-radius: 8px;
+    border: 1.5px solid var(--card-border);
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
+    position: relative;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+  .card.selected {
+    transform: translateY(-12px);
+    border-color: var(--selected);
+    box-shadow: 0 0 0 2px var(--selected), 0 12px 24px rgba(223,183,92,0.3);
+  }
+  .card.dimmed {
+    opacity: 0.4;
+  }
+  .card.red .card-rank, .card.red .card-suit { color: var(--red); }
+  .card.black .card-rank, .card.black .card-suit { color: var(--black); }
+  
+  .card-rank {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .card-suit {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+  .card-corner {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.6rem;
+    font-weight: 700;
+  }
+  .card-corner.tl { top: 4px; left: 5px; }
+  .card-corner.br { bottom: 4px; right: 5px; transform: rotate(180deg); }
+
+  /* ── Your Hand ── */
+  .hand-area {
+    padding: 1rem 1.5rem 1.5rem;
+    background: rgba(0,0,0,0.35);
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .hand-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .hand-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .hand-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .action-btn {
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: transparent;
+  }
+  .action-btn.discard-btn { border-color: rgba(223,183,92,0.4); color: var(--gold); }
+  .action-btn.discard-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(223,183,92,0.08); }
+  .action-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  .hand-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: calc(var(--card-h) + 12px);
+    justify-content: center;
+  }
+
+  /* ── Log Panel ── */
+  .log-panel {
+    position: fixed;
+    right: 1rem;
+    top: 65px;
+    width: 220px;
+    max-height: 280px;
+    background: rgba(10,10,8,0.85);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+    z-index: 50;
+  }
+  .log-header {
+    padding: 0.5rem 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .log-entries {
+    padding: 0.5rem;
+    overflow-y: auto;
+    max-height: 240px;
+  }
+  .log-entry {
+    font-size: 0.72rem;
+    color: rgba(244,238,225,0.65);
+    padding: 0.2rem 0.25rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    line-height: 1.4;
+  }
+  .log-entry:first-child { color: var(--cream); }
+
+  /* ── Round Over Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+  }
+  .modal-winner {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--red-light);
+    margin-bottom: 0.25rem;
+  }
+  .modal-subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .score-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .score-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .score-table td {
+    padding: 0.5rem 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    text-align: left;
+  }
+  .score-table .penalty-cell {
+    font-family: 'DM Mono', monospace;
+    color: var(--gold);
+    font-weight: bold;
+    text-align: right;
+  }
+
+  /* ── Error Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #2c1010;
+    border: 1px solid var(--red);
+    color: var(--red-light);
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-family: 'DM Mono', monospace;
+    transition: transform 0.3s;
+    z-index: 300;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Quit Button ── */
+  .quit-btn {
+    padding: 0.35rem 0.8rem;
+    border-radius: 6px;
+    border: 1px solid rgba(211,56,40,0.4);
+    background: transparent;
+    color: var(--red-light);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quit-btn:hover {
+    border-color: var(--red-light);
+    background: rgba(211,56,40,0.1);
+  }
+
+  /* ── Confirm Quit Dialog ── */
+  .confirm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 250;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .confirm-overlay.show { display: flex; }
+  .confirm-dialog {
+    background: var(--panel);
+    border: 1px solid var(--red);
+    border-radius: 16px;
+    padding: 2rem 2.5rem;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+  }
+  .confirm-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .confirm-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--cream);
+    margin-bottom: 0.5rem;
+  }
+  .confirm-msg {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+  }
+  .confirm-actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .confirm-actions .btn {
+    flex: 1;
+  }
+  .btn-danger {
+    background: var(--red);
+    color: var(--cream);
+  }
+  .btn-danger:hover { background: var(--red-light); transform: translateY(-1px); }
+
+  @media (max-width: 600px) {
+    :root { --card-w: 54px; --card-h: 78px; }
+    .log-panel { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LOBBY ═══════════════ -->
+<div id="lobby">
+  <div class="lobby-title">ACE</div>
+  <div class="lobby-subtitle">Tournament of Shadows</div>
+  <div class="lobby-card">
+    <label class="field-label">Room Code</label>
+    <input id="roomCode" type="text" placeholder="e.g. ALPHA" maxlength="12" style="text-transform:uppercase">
+    <button class="btn btn-primary" onclick="joinRoom()">Join Room</button>
+    <div class="divider">or</div>
+    <button class="btn btn-secondary" onclick="createRoom()">Create New Room</button>
+  </div>
+</div>
+
+<!-- ═══════════════ WAITING ═══════════════ -->
+<div id="waiting">
+  <div class="waiting-title">Assembling the Board</div>
+  <div class="room-code">Room Code: <span id="displayRoomCode">—</span></div>
+  <ul class="player-list" id="waitingPlayers"></ul>
+  <button class="btn btn-primary" id="startBtn" onclick="startGame()" disabled style="max-width:300px">
+    Start Game (Need 3+ Players)
+  </button>
+  <p style="margin-top:1rem; font-size:0.8rem; color:var(--text-dim);">Requires 3 to 6 players to play</p>
+</div>
+
+<!-- ═══════════════ GAME TABLE ═══════════════ -->
+<div id="game">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-logo">🅰 ACE</div>
+    <div class="turn-indicator" id="turnIndicator">Waiting...</div>
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <div style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim)" id="activePlayerBadge">—</div>
+      <button class="quit-btn" id="btnQuit" onclick="showQuitConfirm()">✕ Quit</button>
+    </div>
+  </div>
+
+  <!-- Opponents Row -->
+  <div class="opponents-row" id="opponentsRow"></div>
+
+  <!-- Table Center: Active Trick Area -->
+  <div class="table-center">
+    <div class="trick-board">
+      <div class="trick-header">
+        Current Trick
+        <br>
+        <span class="trick-suit-indicator" id="trickSuitIndicator">Suit: None</span>
+      </div>
+      <div class="trick-discards" id="trickDiscards">
+        <!-- Discarded cards will be added here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Your Hand -->
+  <div class="hand-area">
+    <div class="hand-header">
+      <div class="hand-title">Your Hand</div>
+      <div class="hand-actions">
+        <button class="action-btn discard-btn" id="btnDiscard" onclick="discardSelected()" disabled>Discard Card</button>
+      </div>
+    </div>
+    <div class="hand-cards" id="handCards"></div>
+  </div>
+
+  <!-- Log Panel -->
+  <div class="log-panel">
+    <div class="log-header">Game Log</div>
+    <div class="log-entries" id="logEntries"></div>
+  </div>
+</div>
+
+<!-- Score Overlay Modal -->
+<div class="modal-overlay" id="roundModal">
+  <div class="modal">
+    <div class="modal-winner" id="modalLoserName">—</div>
+    <div class="modal-subtitle" id="modalPhaseTitle">Holds all the cards!</div>
+    <table class="score-table" id="scoreTable"></table>
+    <button class="btn btn-primary" id="newRoundBtn" onclick="nextMatch()" style="display:none">Next Match</button>
+    <button class="btn btn-secondary" onclick="closeModal()" style="margin-top:0.5rem">Close Scoreboard</button>
+  </div>
+</div>
+
+<!-- Quit Confirmation Dialog -->
+<div class="confirm-overlay" id="quitConfirm">
+  <div class="confirm-dialog">
+    <div class="confirm-icon">⚠️</div>
+    <div class="confirm-title">Quit Game?</div>
+    <div class="confirm-msg">This will end the game for <strong>all players</strong> in this room. This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="btn btn-secondary" onclick="hideQuitConfirm()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmQuit()">Quit Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── Native WebSocket Connection ──
+const params = new URLSearchParams(window.location.search);
+const roomIdFromUrl = params.get('room');
+let ws = null;
+let state = null;
+let myUsername = null;
+let roomId = roomIdFromUrl;
+let selectedCard = null;
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  
+  ws.onopen = () => {
+    console.log('WS connected');
+    // Fetch our username
+    fetch('/api/auth/me').then(r => r.json()).then(data => {
+      myUsername = data.username;
+      if (roomId) {
+        wsSend('join_room', { room_id: roomId });
+        document.getElementById('lobby').style.display = 'none';
+        document.getElementById('waiting').style.display = 'flex';
+        document.getElementById('displayRoomCode').textContent = roomId;
+      }
+    });
+  };
+
+  ws.onmessage = (evt) => {
+    const msg = JSON.parse(evt.data);
+    handleMessage(msg);
+  };
+
+  ws.onclose = () => {
+    console.log('WS disconnected');
+    setTimeout(connectWS, 3000);
+  };
+
+  ws.onerror = (e) => console.error('WS error', e);
+}
+
+function wsSend(type, payload) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type, payload }));
+  }
+}
+
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'game_state': onGameState(msg.payload); break;
+    case 'room_update': onRoomUpdate(msg.payload); break;
+    case 'round_over': onRoundOver(msg.payload); break;
+    case 'game_quit': onGameQuit(msg.payload); break;
+    case 'error': showToast(msg.payload.message); break;
+    case 'player_disconnected': showToast(`${msg.payload.username} disconnected`); break;
+    case 'player_reconnected': showToast(`${msg.payload.username} reconnected`); break;
+  }
+}
+
+// ── Helpers ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function cardColor(card) {
+  return (card.suit === '♥' || card.suit === '♦') ? 'red' : 'black';
+}
+
+function getSuitSymbol(suitName) {
+  switch (suitName) {
+    case 'Spades': return '♠';
+    case 'Diamonds': return '♦';
+    case 'Clubs': return '♣';
+    case 'Hearts': return '♥';
+    default: return suitName;
+  }
+}
+
+function renderCard(card, selectable = false) {
+  const isSelected = (selectedCard === card.id);
+  const div = document.createElement('div');
+  div.className = `card ${cardColor(card)} ${isSelected ? 'selected' : ''}`;
+  div.dataset.id = card.id;
+  div.innerHTML = `
+    <div class="card-corner tl"><span>${card.rank}</span><span>${card.suit}</span></div>
+    <div class="card-rank">${card.rank}</div>
+    <div class="card-suit">${card.suit}</div>
+    <div class="card-corner br"><span>${card.rank}</span><span>${card.suit}</span></div>`;
+  
+  if (selectable) {
+    div.onclick = () => selectCard(card.id, div);
+  }
+  return div;
+}
+
+function selectCard(id, el) {
+  if (selectedCard === id) {
+    selectedCard = null;
+    el.classList.remove('selected');
+  } else {
+    // Deselect previous
+    const prev = document.querySelector('.card.selected');
+    if (prev) prev.classList.remove('selected');
+    selectedCard = id;
+    el.classList.add('selected');
+  }
+  updateButtons();
+}
+
+function isMyTurn() {
+  return state && state.currentPlayer === myUsername;
+}
+
+function updateButtons() {
+  if (!state) return;
+  const my = isMyTurn();
+  const discardBtn = document.getElementById('btnDiscard');
+  discardBtn.disabled = !my || !selectedCard;
+}
+
+// Render player's accumulated ACEs
+function renderAceSequence(assignments) {
+  const allAces = ['♠', '♦', '♣', '♥'];
+  return allAces.map((symbol) => {
+    const isAssigned = assignments.includes(symbol);
+    const isRed = (symbol === '♦' || symbol === '♥');
+    return `<span class="ace-badge ${isAssigned ? 'active-ace' : ''} ${isAssigned && isRed ? 'red-ace' : ''}">${symbol}</span>`;
+  }).join(' ');
+}
+
+// ── Render Game State ──
+function onGameState(s) {
+  state = s;
+  if (s.phase === 'playing' || s.phase === 'match_ended' || s.phase === 'ended') {
+    document.getElementById('lobby').style.display = 'none';
+    document.getElementById('waiting').style.display = 'none';
+    document.getElementById('game').style.display = 'flex';
+  }
+
+  // Opponents Row
+  const oppRow = document.getElementById('opponentsRow');
+  oppRow.innerHTML = '';
+  s.players.forEach(p => {
+    if (p.isYou) return;
+    const chip = document.createElement('div');
+    chip.className = `opponent-chip${s.currentPlayer === p.username ? ' active-player' : ''}`;
+    chip.innerHTML = `
+      <div class="opp-meta">
+        <div class="opp-avatar">${p.username.slice(0,2).toUpperCase()}</div>
+        <span class="opp-name">${p.username}</span>
+        <span class="opp-cards">${p.handSize}🃏</span>
+      </div>
+      <div class="opp-aces">${renderAceSequence(p.aceAssignments)}</div>`;
+    oppRow.appendChild(chip);
+  });
+
+  // Current Suit Indicator
+  const suitEl = document.getElementById('trickSuitIndicator');
+  if (s.currentSuit) {
+    suitEl.textContent = `Suit: ${s.currentSuit}`;
+    suitEl.style.color = (s.currentSuit === '♥' || s.currentSuit === '♦') ? 'var(--red-light)' : 'var(--cream)';
+  } else {
+    suitEl.textContent = 'Suit: None';
+    suitEl.style.color = 'var(--text-dim)';
+  }
+
+  // Active Trick Discards
+  const discardsArea = document.getElementById('trickDiscards');
+  discardsArea.innerHTML = '';
+  if (s.discards && s.discards.length > 0) {
+    s.discards.forEach(d => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'discarded-card-wrapper';
+      wrapper.appendChild(renderCard(d.card, false));
+      
+      const by = document.createElement('div');
+      by.className = 'discarded-by';
+      by.textContent = d.player;
+      wrapper.appendChild(by);
+
+      discardsArea.appendChild(wrapper);
+    });
+  } else {
+    discardsArea.innerHTML = '<div style="font-size:0.8rem;color:var(--text-dim);font-style:italic">Waiting for trick to start...</div>';
+  }
+
+  // Top Bar Badges
+  document.getElementById('activePlayerBadge').textContent = `Total players: ${s.players.length}`;
+
+  // Your Hand
+  const handEl = document.getElementById('handCards');
+  handEl.innerHTML = '';
+  
+  // Clean up selected card if it's no longer in hand
+  const handIds = new Set((s.yourHand || []).map(c => c.id));
+  if (selectedCard && !handIds.has(selectedCard)) {
+    selectedCard = null;
+  }
+
+  // Determine if player has the current suit in hand
+  const hasSuitInHand = s.currentSuit ? (s.yourHand || []).some(c => c.suit === s.currentSuit) : false;
+
+  (s.yourHand || []).forEach(card => {
+    const cardEl = renderCard(card, true);
+    // Micro-interaction: dim cards that are invalid plays (cannot follow suit)
+    if (isMyTurn() && s.currentSuit && card.suit !== s.currentSuit && hasSuitInHand) {
+      cardEl.classList.add('dimmed');
+    }
+    handEl.appendChild(cardEl);
+  });
+
+  // Turn indicator
+  const ti = document.getElementById('turnIndicator');
+  if (isMyTurn()) {
+    ti.textContent = 'Your Turn';
+    ti.className = 'turn-indicator your-turn';
+  } else {
+    const cur = s.players.find(p => p.username === s.currentPlayer);
+    ti.textContent = cur ? `${cur.username}'s Turn` : '...';
+    ti.className = 'turn-indicator';
+  }
+
+  // Log Panel
+  const logEl = document.getElementById('logEntries');
+  logEl.innerHTML = '';
+  (s.log || []).forEach(entry => {
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+    div.textContent = entry.msg;
+    logEl.appendChild(div);
+  });
+
+  // Modal display for finished match/tournament
+  if (s.phase === 'match_ended') {
+    document.getElementById('modalLoserName').textContent = s.loser;
+    document.getElementById('modalPhaseTitle').textContent = `Assigned the Ace of ${s.assignedAce ? getSuitSymbol(s.assignedAce) : ''}!`;
+    document.getElementById('newRoundBtn').style.display = 'block';
+    
+    // Build scores table
+    const table = document.getElementById('scoreTable');
+    table.innerHTML = `<tr><th>Player</th><th>ACEs Accumulated</th></tr>`;
+    s.players.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${p.username} ${p.username === myUsername ? '(You)' : ''}</td><td class="penalty-cell">${renderAceSequence(p.aceAssignments)}</td>`;
+      table.appendChild(tr);
+    });
+    
+    document.getElementById('roundModal').classList.add('show');
+  } else if (s.phase === 'ended') {
+    document.getElementById('modalLoserName').textContent = s.loser;
+    document.getElementById('modalPhaseTitle').textContent = 'Tournament Finished! Ultimate Loser!';
+    document.getElementById('newRoundBtn').style.display = 'none';
+    
+    const table = document.getElementById('scoreTable');
+    table.innerHTML = `<tr><th>Player</th><th>Final ACEs</th></tr>`;
+    s.players.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${p.username} ${p.username === myUsername ? '(You)' : ''}</td><td class="penalty-cell">${renderAceSequence(p.aceAssignments)}</td>`;
+      table.appendChild(tr);
+    });
+    
+    document.getElementById('roundModal').classList.add('show');
+  }
+
+  updateButtons();
+}
+
+function onRoomUpdate(data) {
+  const players = data.players || [];
+  roomId = data.room_id || roomId;
+  document.getElementById('displayRoomCode').textContent = roomId;
+  const list = document.getElementById('waitingPlayers');
+  list.innerHTML = '';
+  players.forEach((name, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div class="player-avatar">${name.slice(0,2).toUpperCase()}</div>
+      <span>${name}${name === myUsername ? ' (You)' : ''}</span>
+      ${i === 0 ? '<span class="host-badge">Host</span>' : ''}`;
+    list.appendChild(li);
+  });
+  const startBtn = document.getElementById('startBtn');
+  startBtn.disabled = players.length < 3;
+  startBtn.textContent = players.length < 3 ? 'Start Game (Need 3+ Players)' : `Start Game (${players.length} players)`;
+  if (data.phase === 'waiting') {
+    document.getElementById('lobby').style.display = 'none';
+    document.getElementById('waiting').style.display = 'flex';
+  }
+}
+
+function onRoundOver(data) {
+  // Let onGameState handle phase displays, but we can capture this for real-time logging
+  console.log('Round completed', data);
+}
+
+// ── Lobby Actions ──
+function joinRoom() {
+  const code = document.getElementById('roomCode').value.trim().toUpperCase();
+  if (!code) { showToast('Please enter a room code'); return; }
+  roomId = code;
+  wsSend('join_room', { room_id: code });
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('waiting').style.display = 'flex';
+  document.getElementById('displayRoomCode').textContent = code;
+}
+
+function createRoom() {
+  wsSend('create_room', { game_type: 'ace' });
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('waiting').style.display = 'flex';
+}
+
+function startGame() {
+  wsSend('start_game', {});
+}
+
+// ── Game Actions ──
+function discardSelected() {
+  if (!isMyTurn() || !selectedCard) return;
+  wsSend('discard', { card_id: selectedCard });
+  selectedCard = null;
+}
+
+function nextMatch() {
+  wsSend('new_match', {});
+  closeModal();
+}
+
+function closeModal() {
+  document.getElementById('roundModal').classList.remove('show');
+}
+
+// ── Quit Game ──
+function showQuitConfirm() {
+  document.getElementById('quitConfirm').classList.add('show');
+}
+function hideQuitConfirm() {
+  document.getElementById('quitConfirm').classList.remove('show');
+}
+function confirmQuit() {
+  hideQuitConfirm();
+  wsSend('quit_game', {});
+}
+function onGameQuit(data) {
+  // Close any open modals
+  closeModal();
+  hideQuitConfirm();
+
+  // Show quit modal reusing the round modal
+  const quitter = data.username || 'A player';
+  document.getElementById('modalLoserName').textContent = quitter;
+  document.getElementById('modalPhaseTitle').textContent = 'quit the game. Room has been closed.';
+  document.getElementById('scoreTable').innerHTML = '';
+  document.getElementById('newRoundBtn').style.display = 'none';
+
+  // Replace the close button with a "Go Home" button
+  const modal = document.querySelector('#roundModal .modal');
+  const existingHomeBtn = document.getElementById('goHomeBtn');
+  if (!existingHomeBtn) {
+    const closeBtn = modal.querySelector('.btn-secondary');
+    if (closeBtn) closeBtn.style.display = 'none';
+    const homeBtn = document.createElement('button');
+    homeBtn.id = 'goHomeBtn';
+    homeBtn.className = 'btn btn-primary';
+    homeBtn.textContent = 'Back to Home';
+    homeBtn.style.marginTop = '0.5rem';
+    homeBtn.onclick = () => { window.location.href = '/'; };
+    modal.appendChild(homeBtn);
+  }
+  document.getElementById('roundModal').classList.add('show');
+}
+
+connectWS();
+</script>
+</body>
+</html>
